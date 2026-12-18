@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WhatsApp QR Code Generator</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- QRCode Generator Library (Lightweight, zero-dependency, supports SVG & Canvas) -->
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    },
+                    colors: {
+                        wa: {
+                            light: '#25D366',
+                            DEFAULT: '#128C7E',
+                            dark: '#075E54',
+                            teal: '#0A6E61',
+                            bg: '#ECE5DD'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: #f4f7f6;
+            color: #111827;
+        }
+        /* Custom subtle scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Ensure smooth color picker appearance */
+        input[type="color"] {
+            -webkit-appearance: none;
+            border: none;
+            padding: 0;
+            cursor: pointer;
+        }
+        input[type="color"]::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+        input[type="color"]::-webkit-color-swatch {
+            border: 1px solid #d1d5db;
+            border-radius: 0.5rem;
+        }
+        /* Toast animation */
+        @keyframes slideUpFade {
+            from { opacity: 0; transform: translate(-50%, 16px); }
+            to { opacity: 1; transform: translate(-50%, 0); }
+        }
+        .toast-show {
+            animation: slideUpFade 0.25s ease-out forwards;
+        }
+        /* Print styles: print only the QR preview card cleanly */
+        @media print {
+            body {
+                background: #ffffff !important;
+            }
+            header, footer, #controls-column, #how-to-use, #action-buttons, #link-preview-box, #privacy-banner, #toast {
+                display: none !important;
+            }
+            main {
+                display: block !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                max-width: 100% !important;
+            }
+            #preview-column {
+                width: 100% !important;
+                position: static !important;
+                border: none !important;
+                box-shadow: none !important;
+                padding: 0 !important;
+                background: transparent !important;
+            }
+            #printable-area {
+                border: 2px solid #e5e7eb !important;
+                box-shadow: none !important;
+                margin: 40px auto !important;
+                max-width: 420px !important;
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-emerald-100 selection:text-emerald-900">
+
+    <!-- Top Header -->
+    <header class="bg-white border-b border-gray-200 sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#25D366] to-[#128C7E] flex items-center justify-center shadow-sm text-white shrink-0" aria-hidden="true">
+                    <!-- WhatsApp Bubble Icon -->
+                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zm-3.423-14.416c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm.029 18.88c-1.161 0-2.305-.292-3.318-.844l-3.677.964.984-3.595c-.607-1.052-.927-2.246-.926-3.468.001-3.825 3.113-6.937 6.937-6.937 3.825 0 6.938 3.112 6.938 6.937 0 3.824-3.113 6.937-6.938 6.937z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold text-gray-900 leading-tight">WhatsApp QR Code Generator</h1>
+                    <p class="text-xs sm:text-sm text-gray-500">Create scannable <span class="font-medium text-emerald-700">wa.me</span> chat links &amp; printable QR cards</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-full">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                    </svg>
+                    100% Client-Side &amp; Private
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+
+            <!-- Left Column: Controls & Form -->
+            <section id="controls-column" aria-label="WhatsApp QR Configuration" class="lg:col-span-7 space-y-6">
+
+                <!-- Card 1: Phone & Message Details -->
+                <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 sm:p-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+                        <h2 class="text-base font-bold text-gray-900 flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center justify-center">1</span>
+                            WhatsApp Details
+                        </h2>
+                        <!-- Quick utility buttons: Sample, Clear, Reset -->
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" id="btn-sample" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition">
+                                Sample
+                            </button>
+                            <button type="button" id="btn-clear" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-gray-400 transition">
+                                Clear
+                            </button>
+                            <button type="button" id="btn-reset" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-gray-400 transition">
+                                Reset
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Country Code & Mobile Number -->
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 mb-5">
+                        <div class="sm:col-span-5">
+                            <label for="country-code" class="block text-sm font-semibold text-gray-700 mb-1.5">
+                                Country Code
+                            </label>
+                            <select id="country-code" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#128C7E] focus:border-[#128C7E] transition">
+                                <option value="91" selected>🇮🇳 India (+91)</option>
+                                <option value="1">🇺🇸 USA / Canada (+1)</option>
+                                <option value="44">🇬🇧 United Kingdom (+44)</option>
+                                <option value="971">🇦🇪 UAE (+971)</option>
+                                <option value="61">🇦🇺 Australia (+61)</option>
+                                <option value="65">🇸🇬 Singapore (+65)</option>
+                                <option value="49">🇩🇪 Germany (+49)</option>
+                                <option value="33">🇫🇷 France (+33)</option>
+                                <option value="81">🇯🇵 Japan (+81)</option>
+                                <option value="966">🇸🇦 Saudi Arabia (+966)</option>
+                                <option value="92">🇵🇰 Pakistan (+92)</option>
+                                <option value="880">🇧🇩 Bangladesh (+880)</option>
+                                <option value="94">🇱🇰 Sri Lanka (+94)</option>
+                                <option value="977">🇳🇵 Nepal (+977)</option>
+                                <option value="60">🇲🇾 Malaysia (+60)</option>
+                                <option value="62">🇮🇩 Indonesia (+62)</option>
+                                <option value="27">🇿🇦 South Africa (+27)</option>
+                                <option value="55">🇧🇷 Brazil (+55)</option>
+                                <option value="52">🇲🇽 Mexico (+52)</option>
+                                <option value="custom">🌐 Custom code…</option>
+                            </select>
+                            <!-- Custom country code input (hidden unless selected) -->
+                            <div id="custom-code-wrap" class="hidden mt-2">
+                                <label for="custom-code" class="sr-only">Enter custom numeric country code</label>
+                                <div class="relative">
+                                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm font-medium">+</span>
+                                    <input type="text" id="custom-code" inputmode="numeric" maxlength="4" placeholder="e.g. 39" class="w-full rounded-xl border border-gray-300 pl-7 pr-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#128C7E] focus:border-[#128C7E]">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="sm:col-span-7">
+                            <label for="phone-number" class="block text-sm font-semibold text-gray-700 mb-1.5">
+                                WhatsApp Mobile Number <span class="text-red-500" aria-hidden="true">*</span>
+                            </label>
+                            <input
+                                type="tel"
+                                id="phone-number"
+                                inputmode="numeric"
+                                autocomplete="tel-national"
+                                placeholder="e.g. 98765 43210"
+                                aria-describedby="phone-feedback"
+                                class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#128C7E] focus:border-[#128C7E] transition"
+                            >
+                            <p id="phone-feedback" class="mt-1.5 text-xs text-gray-500" role="status" aria-live="polite">
+                                Enter digits only (spaces or dashes are auto-cleaned).
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Optional Pre-filled Message -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="message-input" class="block text-sm font-semibold text-gray-700">
+                                Pre-filled Message <span class="text-gray-400 font-normal">(optional)</span>
+                            </label>
+                            <span id="char-count" class="text-xs text-gray-400">0 / 500</span>
+                        </div>
+                        <textarea
+                            id="message-input"
+                            rows="3"
+                            maxlength="500"
+                            placeholder="Hi! I would like to know more about your services."
+                            class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#128C7E] focus:border-[#128C7E] transition resize-y"
+                        ></textarea>
+                        <!-- Quick message suggestions -->
+                        <div class="mt-2 flex flex-wrap gap-1.5">
+                            <span class="text-xs text-gray-500 self-center mr-1">Quick add:</span>
+                            <button type="button" data-msg="Hello! I found you via QR code." class="quick-msg text-xs px-2.5 py-1 rounded-full bg-gray-100 hover:bg-emerald-50 hover:text-emerald-800 text-gray-600 transition focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                General hello
+                            </button>
+                            <button type="button" data-msg="Hi, I'd like to place an order." class="quick-msg text-xs px-2.5 py-1 rounded-full bg-gray-100 hover:bg-emerald-50 hover:text-emerald-800 text-gray-600 transition focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                Order inquiry
+                            </button>
+                            <button type="button" data-msg="Hi, I need support with my account." class="quick-msg text-xs px-2.5 py-1 rounded-full bg-gray-100 hover:bg-emerald-50 hover:text-emerald-800 text-gray-600 transition focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                Support
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 2: Design, Size, Colour & Printable Card Options -->
+                <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 sm:p-6">
+                    <h2 class="text-base font-bold text-gray-900 flex items-center gap-2 mb-5">
+                        <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center justify-center">2</span>
+                        Customize Appearance
+                    </h2>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                        <!-- Size Selection -->
+                        <div>
+                            <label for="qr-size" class="block text-sm font-semibold text-gray-700 mb-2">
+                                Download Resolution
+                            </label>
+                            <select id="qr-size" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#128C7E] focus:border-[#128C7E]">
+                                <option value="256">Small (256 × 256 px)</option>
+                                <option value="512" selected>Medium (512 × 512 px — Recommended)</option>
+                                <option value="1024">Large / Print (1024 × 1024 px)</option>
+                            </select>
+                            <p class="mt-1.5 text-xs text-gray-500">SVG downloads are infinitely scalable at any size.</p>
+                        </div>
+
+                        <!-- Printable Card Toggle -->
+                        <div>
+                            <span class="block text-sm font-semibold text-gray-700 mb-2">Printable Card Frame</span>
+                            <label class="flex items-start gap-3 p-3 rounded-xl border border-gray-200 hover:bg-gray-50 cursor-pointer transition">
+                                <input type="checkbox" id="toggle-card" checked class="mt-0.5 w-4 h-4 rounded text-[#128C7E] focus:ring-[#128C7E] border-gray-300">
+                                <span>
+                                    <span class="block text-sm font-medium text-gray-900">Show “Chat on WhatsApp” card</span>
+                                    <span class="block text-xs text-gray-500">Adds branded header, phone number &amp; scan prompt</span>
+                                </span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Optional Card Caption -->
+                    <div id="card-caption-wrap" class="mt-4">
+                        <label for="card-caption" class="block text-sm font-semibold text-gray-700 mb-1.5">
+                            Card Subtitle <span class="text-gray-400 font-normal">(shown on printable card)</span>
+                        </label>
+                        <input type="text" id="card-caption" maxlength="60" value="Scan to start a chat on WhatsApp" class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#128C7E] focus:border-[#128C7E]">
+                    </div>
+
+                    <!-- Colour Presets & Pickers -->
+                    <div class="mt-6 pt-5 border-t border-gray-100">
+                        <span class="block text-sm font-semibold text-gray-700 mb-2.5">QR Code Colour</span>
+                        <div class="flex flex-wrap items-center gap-2 mb-4">
+                            <button type="button" data-fg="#075E54" data-bg="#FFFFFF" class="color-preset flex items-center gap-2 px-3 py-1.5 rounded-full border border-gray-200 text-xs font-medium text-gray-700 hover:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition">
+                                <span class="w-3.5 h-3.5 rounded-full bg-[#075E54] border border-black/10"></span>
+                                WhatsApp Teal
+                            </button>
+                            <button type="button" data-fg="#128C7E" data-bg="#FFFFFF" class="color-preset flex items-center gap-2 px-3 py-1.5 rounded-full border border-gray-200 text-xs font-medium text-gray-700 hover:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition">
+                                <span class="w-3.5 h-3.5 rounded-full bg-[#128C7E] border border-black/10"></span>
+                                WhatsApp Green
+                            </button>
+                            <button type="button" data-fg="#111827" data-bg="#FFFFFF" class="color-preset flex items-center gap-2 px-3 py-1.5 rounded-full border border-gray-200 text-xs font-medium text-gray-700 hover:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition">
+                                <span class="w-3.5 h-3.5 rounded-full bg-[#111827] border border-black/10"></span>
+                                Classic Black
+                            </button>
+                            <button type="button" data-fg="#1E3A8A" data-bg="#FFFFFF" class="color-preset flex items-center gap-2 px-3 py-1.5 rounded-full border border-gray-200 text-xs font-medium text-gray-700 hover:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition">
+                                <span class="w-3.5 h-3.5 rounded-full bg-[#1E3A8A] border border-black/10"></span>
+                                Royal Blue
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label for="fg-color" class="block text-xs font-medium text-gray-600 mb-1">Foreground (QR Dots)</label>
+                                <div class="flex items-center gap-2">
+                                    <input type="color" id="fg-color" value="#075E54" class="w-10 h-10 rounded-lg shrink-0">
+                                    <input type="text" id="fg-color-hex" value="#075E54" maxlength="7" aria-label="Foreground hex color" class="w-full rounded-lg border border-gray-300 px-2.5 py-2 text-xs font-mono text-gray-700 uppercase focus:outline-none focus:ring-2 focus:ring-[#128C7E]">
+                                </div>
+                            </div>
+                            <div>
+                                <label for="bg-color" class="block text-xs font-medium text-gray-600 mb-1">Background</label>
+                                <div class="flex items-center gap-2">
+                                    <input type="color" id="bg-color" value="#FFFFFF" class="w-10 h-10 rounded-lg shrink-0">
+                                    <input type="text" id="bg-color-hex" value="#FFFFFF" maxlength="7" aria-label="Background hex color" class="w-full rounded-lg border border-gray-300 px-2.5 py-2 text-xs font-mono text-gray-700 uppercase focus:outline-none focus:ring-2 focus:ring-[#128C7E]">
+                                </div>
+                            </div>
+                        </div>
+                        <p class="mt-2 text-xs text-gray-500">Tip: Keep strong contrast between foreground and background for fast camera scanning.</p>
+                    </div>
+                </div>
+
+                <!-- Privacy Note -->
+                <div id="privacy-banner" class="bg-emerald-50/70 border border-emerald-200/80 rounded-2xl p-4 flex items-start gap-3">
+                    <svg class="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                    </svg>
+                    <div class="text-xs sm:text-sm text-emerald-900">
+                        <strong class="font-semibold">Privacy Note:</strong> Everything runs 100% locally in your browser. Your phone number, message, and QR code are never sent to any server, never stored, and require no sign-up.
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Column: Live Preview & Actions -->
+            <aside id="preview-column" aria-label="Live QR Code Preview" class="lg:col-span-5 lg:sticky lg:top-24 space-y-5">
+                <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 sm:p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-base font-bold text-gray-900">Live Preview</h2>
+                        <span id="status-badge" class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-gray-100 text-gray-600">
+                            <span class="w-2 h-2 rounded-full bg-gray-400"></span>
+                            Waiting for number
+                        </span>
+                    </div>
+
+                    <!-- Printable Area Wrapper -->
+                    <div id="printable-area" class="rounded-2xl border border-gray-200 overflow-hidden bg-white mx-auto transition-all">
+                        <!-- Card Header (toggled by checkbox) -->
+                        <div id="card-header" class="bg-gradient-to-r from-[#075E54] to-[#128C7E] px-5 py-4 text-center text-white">
+                            <div class="inline-flex items-center justify-center gap-2">
+                                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zm-3.423-14.416c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm.029 18.88c-1.161 0-2.305-.292-3.318-.844l-3.677.964.984-3.595c-.607-1.052-.927-2.246-.926-3.468.001-3.825 3.113-6.937 6.937-6.937 3.825 0 6.938 3.112 6.938 6.937 0 3.824-3.113 6.937-6.938 6.937z"/>
+                                </svg>
+                                <span class="text-base font-bold tracking-tight">Chat on WhatsApp</span>
+                            </div>
+                        </div>
+
+                        <!-- QR Display Box -->
+                        <div class="p-6 flex flex-col items-center justify-center bg-white">
+                            <div id="qr-container" class="w-56 h-56 sm:w-64 sm:h-64 rounded-xl flex items-center justify-center bg-gray-50 border border-dashed border-gray-300 overflow-hidden p-3">
+                                <!-- Empty state placeholder -->
+                                <div id="qr-placeholder" class="text-center text-gray-400 px-4">
+                                    <svg class="w-12 h-12 mx-auto mb-2 opacity-60" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z"/>
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 6.75h.75v.75h-.75v-.75zM6.75 16.5h.75v.75h-.75v-.75zM16.5 6.75h.75v.75h-.75v-.75zM13.5 13.5h.75v.75h-.75v-.75zM13.5 19.5h.75v.75h-.75v-.75zM19.5 13.5h.75v.75h-.75v-.75zM19.5 19.5h.75v.75h-.75v-.75zM16.5 16.5h.75v.75h-.75v-.75z"/>
+                                    </svg>
+                                    <p class="text-xs font-medium">Enter a valid mobile number to generate your QR code</p>
+                                </div>
+                                <!-- Generated QR renders here -->
+                                <div id="qr-canvas-target" class="hidden w-full h-full flex items-center justify-center"></div>
+                            </div>
+
+                            <!-- Card Footer (toggled by checkbox) -->
+                            <div id="card-footer" class="mt-4 text-center">
+                                <p id="card-display-number" class="text-base font-bold text-gray-900 tracking-wide">+91 ••••••••••</p>
+                                <p id="card-display-caption" class="text-xs text-gray-500 mt-0.5">Scan to start a chat on WhatsApp</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Generated wa.me Link Preview -->
+                    <div id="link-preview-box" class="mt-5">
+                        <label for="wa-link-output" class="block text-xs font-semibold text-gray-600 mb-1.5">Generated WhatsApp Link</label>
+                        <div class="flex items-center gap-2">
+                            <input
+                                type="text"
+                                id="wa-link-output"
+                                readonly
+                                placeholder="https://wa.me/..."
+                                class="flex-1 rounded-xl border border-gray-300 bg-gray-50 px-3 py-2 text-xs font-mono text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#128C7E]"
+                            >
+                            <button type="button" id="btn-copy" disabled class="px-3 py-2 rounded-xl bg-gray-900 text-white text-xs font-semibold hover:bg-gray-800 disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-gray-700 transition shrink-0">
+                                Copy
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons: Download & Test/Print -->
+                    <div id="action-buttons" class="mt-5 space-y-3">
+                        <div class="grid grid-cols-3 gap-2">
+                            <button type="button" id="btn-dl-png" disabled class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#128C7E] text-white text-xs sm:text-sm font-semibold hover:bg-[#075E54] disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-[#128C7E] transition shadow-sm">
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                                PNG
+                            </button>
+                            <button type="button" id="btn-dl-jpg" disabled class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#128C7E] text-white text-xs sm:text-sm font-semibold hover:bg-[#075E54] disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-[#128C7E] transition shadow-sm">
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                                JPG
+                            </button>
+                            <button type="button" id="btn-dl-svg" disabled class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#128C7E] text-white text-xs sm:text-sm font-semibold hover:bg-[#075E54] disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-[#128C7E] transition shadow-sm">
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                                SVG
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <a id="btn-open-wa" href="#" target="_blank" rel="noopener noreferrer" aria-disabled="true" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border border-emerald-600 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 text-xs sm:text-sm font-semibold transition pointer-events-none opacity-40 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                                Test / Open Link
+                            </a>
+                            <button type="button" id="btn-print" disabled class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed text-xs sm:text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-gray-400">
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                                Print Card
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- Short How to Use Section -->
+        <section id="how-to-use" class="mt-10 bg-white rounded-2xl border border-gray-200 shadow-sm p-5 sm:p-6">
+            <h2 class="text-base font-bold text-gray-900 mb-4">How to Use</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5 text-sm">
+                <div class="flex items-start gap-3">
+                    <span class="w-7 h-7 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center shrink-0">1</span>
+                    <div>
+                        <h3 class="font-semibold text-gray-900">Enter your WhatsApp number</h3>
+                        <p class="text-gray-600 text-xs mt-1 leading-relaxed">Select your country code (defaults to India +91) and type your mobile number. Optionally add a pre-filled welcome message.</p>
+                    </div>
+                </div>
+                <div class="flex items-start gap-3">
+                    <span class="w-7 h-7 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center shrink-0">2</span>
+                    <div>
+                        <h3 class="font-semibold text-gray-900">Customize your QR card</h3>
+                        <p class="text-gray-600 text-xs mt-1 leading-relaxed">Pick a colour theme, resolution, and toggle the printable “Chat on WhatsApp” frame on or off as needed.</p>
+                    </div>
+                </div>
+                <div class="flex items-start gap-3">
+                    <span class="w-7 h-7 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center shrink-0">3</span>
+                    <div>
+                        <h3 class="font-semibold text-gray-900">Test, download, or print</h3>
+                        <p class="text-gray-600 text-xs mt-1 leading-relaxed">Use “Test / Open Link” to verify the chat opens properly, then download as PNG, JPG, or SVG—or click Print Card.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-8 border-t border-gray-200 bg-white">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-500">
+            <p>WhatsApp QR Code Generator — Standalone In-Browser Tool</p>
+            <p>Not affiliated with WhatsApp or Meta. Generates standard <span class="font-mono text-gray-700">https://wa.me/</span> links.</p>
+        </div>
+    </footer>
+
+    <!-- Toast Notification (replaces alert) -->
+    <div id="toast" role="status" aria-live="polite" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-gray-900 text-white text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg">
+        Copied!
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // DOM Elements
+            const countrySelect = document.getElementById('country-code');
+            const customCodeWrap = document.getElementById('custom-code-wrap');
+            const customCodeInput = document.getElementById('custom-code');
+            const phoneInput = document.getElementById('phone-number');
+            const phoneFeedback = document.getElementById('phone-feedback');
+            const messageInput = document.getElementById('message-input');
+            const charCount = document.getElementById('char-count');
+            const qrSizeSelect = document.getElementById('qr-size');
+            const toggleCard = document.getElementById('toggle-card');
+            const cardCaptionWrap = document.getElementById('card-caption-wrap');
+            const cardCaptionInput = document.getElementById('card-caption');
+            const fgColorInput = document.getElementById('fg-color');
+            const fgColorHex = document.getElementById('fg-color-hex');
+            const bgColorInput = document.getElementById('bg-color');
+            const bgColorHex = document.getElementById('bg-color-hex');
+
+            const cardHeader = document.getElementById('card-header');
+            const cardFooter = document.getElementById('card-footer');
+            const cardDisplayNumber = document.getElementById('card-display-number');
+            const cardDisplayCaption = document.getElementById('card-display-caption');
+            const qrContainer = document.getElementById('qr-container');
+            const qrPlaceholder = document.getElementById('qr-placeholder');
+            const qrCanvasTarget = document.getElementById('qr-canvas-target');
+            const statusBadge = document.getElementById('status-badge');
+            const waLinkOutput = document.getElementById('wa-link-output');
+
+            const btnCopy = document.getElementById('btn-copy');
+            const btnDlPng = document.getElementById('btn-dl-png');
+            const btnDlJpg = document.getElementById('btn-dl-jpg');
+            const btnDlSvg = document.getElementById('btn-dl-svg');
+            const btnOpenWa = document.getElementById('btn-open-wa');
+            const btnPrint = document.getElementById('btn-print');
+            const btnSample = document.getElementById('btn-sample');
+            const btnClear = document.getElementById('btn-clear');
+            const btnReset = document.getElementById('btn-reset');
+            const toast = document.getElementById('toast');
+
+            // Application State
+            let currentWaLink = '';
+            let currentQrObj = null;
+            let currentFormattedNumber = '';
+            let toastTimer = null;
+
+            /**
+             * Show a non-blocking toast message.
+             */
+            function showToast(msg) {
+                toast.textContent = msg;
+                toast.classList.remove('hidden');
+                toast.classList.add('toast-show');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    toast.classList.add('hidden');
+                    toast.classList.remove('toast-show');
+                }, 2600);
+            }
+
+            /**
+             * Returns the active numeric country code (without '+').
+             */
+            function getCountryCode() {
+                if (countrySelect.value === 'custom') {
+                    return customCodeInput.value.replace(/\D/g, '');
+                }
+                return countrySelect.value.replace(/\D/g, '');
+            }
+
+            /**
+             * Format phone number for display on the printable card.
+             */
+            function formatDisplayNumber(cc, digits) {
+                if (digits.length === 10) {
+                    return `+${cc} ${digits.slice(0, 5)} ${digits.slice(5)}`;
+                }
+                // Group into chunks of 3-4 for international numbers
+                const grouped = digits.replace(/(\d{3,4})(?=\d)/g, '$1 ');
+                return `+${cc} ${grouped}`.trim();
+            }
+
+            /**
+             * Validate hex color string.
+             */
+            function isValidHex(hex) {
+                return /^#[0-9A-Fa-f]{6}$/.test(hex);
+            }
+
+            /**
+             * Enable or disable download/action buttons.
+             */
+            function setActionsEnabled(enabled) {
+                btnCopy.disabled = !enabled;
+                btnDlPng.disabled = !enabled;
+                btnDlJpg.disabled = !enabled;
+                btnDlSvg.disabled = !enabled;
+                btnPrint.disabled = !enabled;
+
+                if (enabled) {
+                    btnOpenWa.setAttribute('href', currentWaLink);
+                    btnOpenWa.setAttribute('aria-disabled', 'false');
+                    btnOpenWa.classList.remove('pointer-events-none', 'opacity-40');
+                } else {
+                    btnOpenWa.setAttribute('href', '#');
+                    btnOpenWa.setAttribute('aria-disabled', 'true');
+                    btnOpenWa.classList.add('pointer-events-none', 'opacity-40');
+                }
+            }
+
+            /**
+             * Build crisp SVG string for the QR code.
+             */
+            function buildQrSvg(qr, fgColor, bgColor, sizePx) {
+                const count = qr.getModuleCount();
+                const quietZone = 2; // modules around QR
+                const totalModules = count + quietZone * 2;
+                let rects = '';
+
+                for (let row = 0; row < count; row++) {
+                    for (let col = 0; col < count; col++) {
+                        if (qr.isDark(row, col)) {
+                            rects += `<rect x="${col + quietZone}" y="${row + quietZone}" width="1" height="1" fill="${fgColor}"/>`;
+                        }
+                    }
+                }
+
+                return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${totalModules} ${totalModules}" width="${sizePx}" height="${sizePx}" shape-rendering="crispEdges">
+                    <rect width="${totalModules}" height="${totalModules}" fill="${bgColor}"/>
+                    ${rects}
+                </svg>`;
+            }
+
+            /**
+             * Core render function: validates input, builds wa.me link, and updates live QR preview.
+             */
+            function updatePreview() {
+                const cc = getCountryCode();
+                const rawDigits = phoneInput.value.replace(/\D/g, '');
+                const message = messageInput.value.trim();
+                const fg = isValidHex(fgColorInput.value) ? fgColorInput.value : '#075E54';
+                const bg = isValidHex(bgColorInput.value) ? bgColorInput.value : '#FFFFFF';
+                const showCard = toggleCard.checked;
+
+                // Update character counter
+                charCount.textContent = `${messageInput.value.length} / 500`;
+
+                // Toggle card chrome visibility
+                cardHeader.classList.toggle('hidden', !showCard);
+                cardFooter.classList.toggle('hidden', !showCard);
+                cardCaptionWrap.classList.toggle('hidden', !showCard);
+                cardDisplayCaption.textContent = cardCaptionInput.value.trim() || 'Scan to start a chat on WhatsApp';
+
+                // Validate country code
+                if (!cc) {
+                    phoneFeedback.textContent = 'Please enter a valid numeric country code.';
+                    phoneFeedback.className = 'mt-1.5 text-xs text-red-600 font-medium';
+                    resetPreviewToEmpty();
+                    return;
+                }
+
+                // Validate phone number
+                if (rawDigits.length === 0) {
+                    phoneFeedback.textContent = 'Enter digits only (spaces or dashes are auto-cleaned).';
+                    phoneFeedback.className = 'mt-1.5 text-xs text-gray-500';
+                    cardDisplayNumber.textContent = `+${cc} ••••••••••`;
+                    resetPreviewToEmpty();
+                    return;
+                }
+
+                // India specifically uses 10-digit mobile numbers; other countries allow 6-15 digits
+                const isIndia = cc === '91';
+                const isValidLength = isIndia ? rawDigits.length === 10 : (rawDigits.length >= 6 && rawDigits.length <= 15);
+
+                if (!isValidLength) {
+                    phoneFeedback.textContent = isIndia
+                        ? `India (+91) numbers must be 10 digits (currently ${rawDigits.length}).`
+                        : `Enter a valid phone number (6–15 digits, currently ${rawDigits.length}).`;
+                    phoneFeedback.className = 'mt-1.5 text-xs text-amber-600 font-medium';
+                    cardDisplayNumber.textContent = formatDisplayNumber(cc, rawDigits);
+                    resetPreviewToEmpty();
+                    return;
+                }
+
+                // Valid number!
+                phoneFeedback.textContent = `Valid number: ${formatDisplayNumber(cc, rawDigits)}`;
+                phoneFeedback.className = 'mt-1.5 text-xs text-emerald-700 font-medium';
+
+                currentFormattedNumber = formatDisplayNumber(cc, rawDigits);
+                cardDisplayNumber.textContent = currentFormattedNumber;
+
+                // Construct official wa.me URL with proper URL encoding
+                const fullNumber = `${cc}${rawDigits}`;
+                currentWaLink = message
+                    ? `https://wa.me/${fullNumber}?text=${encodeURIComponent(message)}`
+                    : `https://wa.me/${fullNumber}`;
+
+                waLinkOutput.value = currentWaLink;
+
+                // Generate QR code object using qrcode-generator
+                try {
+                    const qr = qrcode(0, 'M');
+                    qr.addData(currentWaLink);
+                    qr.make();
+                    currentQrObj = qr;
+
+                    const svgMarkup = buildQrSvg(qr, fg, bg, 256);
+                    qrCanvasTarget.innerHTML = svgMarkup;
+                    const svgEl = qrCanvasTarget.querySelector('svg');
+                    if (svgEl) {
+                        svgEl.style.width = '100%';
+                        svgEl.style.height = '100%';
+                        svgEl.setAttribute('role', 'img');
+                        svgEl.setAttribute('aria-label', `WhatsApp QR code for ${currentFormattedNumber}`);
+                    }
+
+                    qrPlaceholder.classList.add('hidden');
+                    qrCanvasTarget.classList.remove('hidden');
+                    qrContainer.classList.remove('border-dashed', 'bg-gray-50');
+                    qrContainer.classList.add('border-solid');
+                    qrContainer.style.backgroundColor = bg;
+
+                    statusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Ready to scan';
+                    statusBadge.className = 'inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200';
+
+                    setActionsEnabled(true);
+                } catch (err) {
+                    console.error('QR generation failed:', err);
+                    phoneFeedback.textContent = 'Message is too long to encode into a QR code.';
+                    phoneFeedback.className = 'mt-1.5 text-xs text-red-600 font-medium';
+                    resetPreviewToEmpty();
+                }
+            }
+
+            /**
+             * Reset the preview box to empty placeholder state.
+             */
+            function resetPreviewToEmpty() {
+                currentWaLink = '';
+                currentQrObj = null;
+                waLinkOutput.value = '';
+                qrPlaceholder.classList.remove('hidden');
+                qrCanvasTarget.classList.add('hidden');
+                qrCanvasTarget.innerHTML = '';
+                qrContainer.classList.add('border-dashed', 'bg-gray-50');
+                qrContainer.classList.remove('border-solid');
+                qrContainer.style.backgroundColor = '';
+
+                statusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-gray-400"></span> Waiting for number';
+                statusBadge.className = 'inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-gray-100 text-gray-600';
+
+                setActionsEnabled(false);
+            }
+
+            /**
+             * Render QR (and optional printable card) onto a Canvas for PNG/JPG download.
+             */
+            function renderDownloadCanvas(sizePx) {
+                const fg = isValidHex(fgColorInput.value) ? fgColorInput.value : '#075E54';
+                const bg = isValidHex(bgColorInput.value) ? bgColorInput.value : '#FFFFFF';
+                const showCard = toggleCard.checked;
+                const qr = currentQrObj;
+                const count = qr.getModuleCount();
+                const quietZone = 2;
+                const totalModules = count + quietZone * 2;
+
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+
+                if (!showCard) {
+                    canvas.width = sizePx;
+                    canvas.height = sizePx;
+                    ctx.fillStyle = bg;
+                    ctx.fillRect(0, 0, sizePx, sizePx);
+
+                    const cellSize = sizePx / totalModules;
+                    ctx.fillStyle = fg;
+                    for (let row = 0; row < count; row++) {
+                        for (let col = 0; col < count; col++) {
+                            if (qr.isDark(row, col)) {
+                                ctx.fillRect(
+                                    Math.floor((col + quietZone) * cellSize),
+                                    Math.floor((row + quietZone) * cellSize),
+                                    Math.ceil(cellSize),
+                                    Math.ceil(cellSize)
+                                );
+                            }
+                        }
+                    }
+                    return canvas;
+                }
+
+                // Printable card layout on canvas
+                const pad = Math.round(sizePx * 0.1);
+                const headerH = Math.round(sizePx * 0.16);
+                const footerH = Math.round(sizePx * 0.18);
+                const canvasW = sizePx + pad * 2;
+                const canvasH = headerH + pad + sizePx + footerH;
+
+                canvas.width = canvasW;
+                canvas.height = canvasH;
+
+                // White card background
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, canvasW, canvasH);
+
+                // Header gradient bar
+                const grad = ctx.createLinearGradient(0, 0, canvasW, 0);
+                grad.addColorStop(0, '#075E54');
+                grad.addColorStop(1, '#128C7E');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, canvasW, headerH);
+
+                // Header text
+                ctx.fillStyle = '#FFFFFF';
+                ctx.font = `700 ${Math.round(sizePx * 0.068)}px Inter, system-ui, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('Chat on WhatsApp', canvasW / 2, headerH / 2);
+
+                // QR background box
+                const qrX = pad;
+                const qrY = headerH + pad;
+                ctx.fillStyle = bg;
+                ctx.fillRect(qrX, qrY, sizePx, sizePx);
+
+                // QR modules
+                const cellSize = sizePx / totalModules;
+                ctx.fillStyle = fg;
+                for (let row = 0; row < count; row++) {
+                    for (let col = 0; col < count; col++) {
+                        if (qr.isDark(row, col)) {
+                            ctx.fillRect(
+                                Math.floor(qrX + (col + quietZone) * cellSize),
+                                Math.floor(qrY + (row + quietZone) * cellSize),
+                                Math.ceil(cellSize),
+                                Math.ceil(cellSize)
+                            );
+                        }
+                    }
+                }
+
+                // Footer number
+                ctx.fillStyle = '#111827';
+                ctx.font = `700 ${Math.round(sizePx * 0.056)}px Inter, system-ui, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'top';
+                ctx.fillText(currentFormattedNumber, canvasW / 2, qrY + sizePx + Math.round(sizePx * 0.035));
+
+                // Footer caption
+                const caption = cardCaptionInput.value.trim() || 'Scan to start a chat on WhatsApp';
+                ctx.fillStyle = '#6B7280';
+                ctx.font = `500 ${Math.round(sizePx * 0.036)}px Inter, system-ui, sans-serif`;
+                ctx.fillText(caption, canvasW / 2, qrY + sizePx + Math.round(sizePx * 0.105));
+
+                return canvas;
+            }
+
+            /**
+             * Trigger a browser file download.
+             */
+            function triggerDownload(href, filename) {
+                const a = document.createElement('a');
+                a.href = href;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+            }
+
+            /**
+             * Download PNG or JPG.
+             */
+            function downloadRaster(format) {
+                if (!currentQrObj) return;
+                const sizePx = parseInt(qrSizeSelect.value, 10) || 512;
+                const canvas = renderDownloadCanvas(sizePx);
+                const mime = format === 'jpg' ? 'image/jpeg' : 'image/png';
+                const dataUrl = canvas.toDataURL(mime, 0.95);
+                const safeNum = (getCountryCode() + phoneInput.value.replace(/\D/g, '')).slice(0, 15);
+                triggerDownload(dataUrl, `whatsapp-qr-${safeNum}.${format}`);
+                showToast(`Downloaded ${format.toUpperCase()} (${sizePx}px)!`);
+            }
+
+            /**
+             * Download SVG.
+             */
+            function downloadSvg() {
+                if (!currentQrObj) return;
+                const sizePx = parseInt(qrSizeSelect.value, 10) || 512;
+                const fg = isValidHex(fgColorInput.value) ? fgColorInput.value : '#075E54';
+                const bg = isValidHex(bgColorInput.value) ? bgColorInput.value : '#FFFFFF';
+                const svgString = buildQrSvg(currentQrObj, fg, bg, sizePx);
+                const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const safeNum = (getCountryCode() + phoneInput.value.replace(/\D/g, '')).slice(0, 15);
+                triggerDownload(url, `whatsapp-qr-${safeNum}.svg`);
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                showToast('Downloaded SVG!');
+            }
+
+            // Event Listeners
+            countrySelect.addEventListener('change', () => {
+                customCodeWrap.classList.toggle('hidden', countrySelect.value !== 'custom');
+                if (countrySelect.value === 'custom') {
+                    customCodeInput.focus();
+                }
+                updatePreview();
+            });
+
+            customCodeInput.addEventListener('input', () => {
+                customCodeInput.value = customCodeInput.value.replace(/\D/g, '').slice(0, 4);
+                updatePreview();
+            });
+
+            phoneInput.addEventListener('input', updatePreview);
+            messageInput.addEventListener('input', updatePreview);
+            qrSizeSelect.addEventListener('change', updatePreview);
+            toggleCard.addEventListener('change', updatePreview);
+            cardCaptionInput.addEventListener('input', updatePreview);
+
+            // Color pickers & hex sync
+            fgColorInput.addEventListener('input', () => {
+                fgColorHex.value = fgColorInput.value.toUpperCase();
+                updatePreview();
+            });
+            bgColorInput.addEventListener('input', () => {
+                bgColorHex.value = bgColorInput.value.toUpperCase();
+                updatePreview();
+            });
+            fgColorHex.addEventListener('input', () => {
+                let v = fgColorHex.value.trim();
+                if (!v.startsWith('#')) v = '#' + v;
+                if (isValidHex(v)) {
+                    fgColorInput.value = v;
+                    updatePreview();
+                }
+            });
+            bgColorHex.addEventListener('input', () => {
+                let v = bgColorHex.value.trim();
+                if (!v.startsWith('#')) v = '#' + v;
+                if (isValidHex(v)) {
+                    bgColorInput.value = v;
+                    updatePreview();
+                }
+            });
+
+            // Color preset buttons
+            document.querySelectorAll('.color-preset').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const fg = btn.dataset.fg;
+                    const bg = btn.dataset.bg;
+                    fgColorInput.value = fg;
+                    fgColorHex.value = fg;
+                    bgColorInput.value = bg;
+                    bgColorHex.value = bg;
+                    updatePreview();
+                });
+            });
+
+            // Quick message chips
+            document.querySelectorAll('.quick-msg').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    messageInput.value = btn.dataset.msg;
+                    updatePreview();
+                    messageInput.focus();
+                });
+            });
+
+            // Copy link (using execCommand for iframe compatibility)
+            btnCopy.addEventListener('click', () => {
+                if (!currentWaLink) return;
+                waLinkOutput.select();
+                waLinkOutput.setSelectionRange(0, 99999);
+                try {
+                    document.execCommand('copy');
+                    showToast('WhatsApp link copied to clipboard!');
+                } catch (e) {
+                    showToast('Select the link and press Ctrl+C / Cmd+C to copy.');
+                }
+            });
+
+            // Download & Print buttons
+            btnDlPng.addEventListener('click', () => downloadRaster('png'));
+            btnDlJpg.addEventListener('click', () => downloadRaster('jpg'));
+            btnDlSvg.addEventListener('click', downloadSvg);
+            btnPrint.addEventListener('click', () => {
+                if (!currentQrObj) return;
+                window.print();
+            });
+
+            // Sample / Clear / Reset
+            btnSample.addEventListener('click', () => {
+                countrySelect.value = '91';
+                customCodeWrap.classList.add('hidden');
+                phoneInput.value = '9876543210';
+                messageInput.value = 'Hi! I scanned your WhatsApp QR code and would like more details.';
+                updatePreview();
+                showToast('Loaded sample WhatsApp number & message.');
+            });
+
+            btnClear.addEventListener('click', () => {
+                phoneInput.value = '';
+                messageInput.value = '';
+                updatePreview();
+                phoneInput.focus();
+            });
+
+            btnReset.addEventListener('click', () => {
+                countrySelect.value = '91';
+                customCodeWrap.classList.add('hidden');
+                customCodeInput.value = '';
+                phoneInput.value = '';
+                messageInput.value = '';
+                qrSizeSelect.value = '512';
+                toggleCard.checked = true;
+                cardCaptionInput.value = 'Scan to start a chat on WhatsApp';
+                fgColorInput.value = '#075E54';
+                fgColorHex.value = '#075E54';
+                bgColorInput.value = '#FFFFFF';
+                bgColorHex.value = '#FFFFFF';
+                updatePreview();
+                showToast('Reset to defaults.');
+            });
+
+            // Initial render
+            updatePreview();
+        })();
+    </script>
+</body>
+</html>
